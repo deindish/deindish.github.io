@@ -26,6 +26,7 @@ function seedPosts(now) {
           en: 'Japanese noodle soup with soy broth, braised pork belly, marinated egg, spring onions and nori.'
         },
         time: 90, servings: 2, difficulty: 'medium',
+        nutrition: { kcal: 780, protein: 38, carbs: 82, fat: 32 },
         ingredients: {
           de: ['200 g Ramen-Nudeln', '1 l Hühnerbrühe', '4 EL Sojasauce', '2 EL Mirin', '300 g Schweinebauch', '2 Eier', '2 Frühlingszwiebeln', '2 Blätter Nori', '1 Stück Ingwer', '2 Knoblauchzehen'],
           en: ['200 g ramen noodles', '1 l chicken stock', '4 tbsp soy sauce', '2 tbsp mirin', '300 g pork belly', '2 eggs', '2 spring onions', '2 sheets nori', '1 piece ginger', '2 garlic cloves']
@@ -49,6 +50,7 @@ function seedPosts(now) {
           en: 'Spaghetti in a quick sauce of fresh tomatoes, garlic and olive oil, finished with basil and parmesan.'
         },
         time: 25, servings: 2, difficulty: 'easy',
+        nutrition: { kcal: 560, protein: 18, carbs: 92, fat: 14 },
         ingredients: {
           de: ['250 g Spaghetti', '500 g reife Tomaten', '2 Knoblauchzehen', '3 EL Olivenöl', '1 Handvoll Basilikum', '30 g Parmesan', 'Salz, Pfeffer'],
           en: ['250 g spaghetti', '500 g ripe tomatoes', '2 garlic cloves', '3 tbsp olive oil', '1 handful basil', '30 g parmesan', 'Salt, pepper']
@@ -72,6 +74,7 @@ function seedPosts(now) {
           en: 'Fresh bowl with leafy greens, quinoa, cherry tomatoes, avocado and roasted chickpeas with a yoghurt dressing.'
         },
         time: 30, servings: 1, difficulty: 'easy',
+        nutrition: { kcal: 610, protein: 22, carbs: 64, fat: 30 },
         ingredients: {
           de: ['60 g Quinoa', '1 Avocado', '100 g Kichererbsen', '6 Kirschtomaten', '1 Handvoll Blattsalat', '3 EL Joghurt', '½ Zitrone', 'Paprikapulver'],
           en: ['60 g quinoa', '1 avocado', '100 g chickpeas', '6 cherry tomatoes', '1 handful leafy greens', '3 tbsp yoghurt', '½ lemon', 'Paprika']
@@ -95,6 +98,7 @@ function seedPosts(now) {
           en: 'Fluffy American-style pancakes stacked with butter, blueberries, strawberries and maple syrup.'
         },
         time: 25, servings: 2, difficulty: 'easy',
+        nutrition: { kcal: 520, protein: 12, carbs: 84, fat: 15 },
         ingredients: {
           de: ['200 g Mehl', '2 TL Backpulver', '1 EL Zucker', '250 ml Milch', '1 Ei', '30 g Butter', 'Beeren', 'Ahornsirup'],
           en: ['200 g flour', '2 tsp baking powder', '1 tbsp sugar', '250 ml milk', '1 egg', '30 g butter', 'Berries', 'Maple syrup']
@@ -118,6 +122,7 @@ function seedPosts(now) {
           en: 'Eggs poached in a spiced tomato and pepper sauce with feta and fresh herbs, served straight from the pan.'
         },
         time: 30, servings: 2, difficulty: 'easy',
+        nutrition: { kcal: 420, protein: 24, carbs: 22, fat: 26 },
         ingredients: {
           de: ['1 Dose Tomaten', '1 rote Paprika', '1 Zwiebel', '2 Knoblauchzehen', '3 Eier', '80 g Feta', '1 TL Kreuzkümmel', 'Petersilie'],
           en: ['1 tin tomatoes', '1 red pepper', '1 onion', '2 garlic cloves', '3 eggs', '80 g feta', '1 tsp cumin', 'Parsley']

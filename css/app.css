@@ -268,6 +268,10 @@ a { color: var(--gold-2); }
   border: 1px solid rgba(214, 170, 94, 0.45);
 }
 .ai.pending { border-style: dashed; }
+.nutri { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.nutri div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; text-align: center; }
+.nutri b { display: block; font: 600 15px/1.2 var(--sans); color: var(--gold-2); white-space: nowrap; }
+.nutri small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-note { font-size: 12px; color: var(--faint); margin-top: 8px; }
 
 .comments { display: grid; gap: 12px; }

@@ -6,7 +6,7 @@ import { dishArt } from './demo-art.js';
 import { compressImage } from './image.js';
 import { icon, logoSvg } from './icons.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const REACTIONS = ['😋', '❤️', '🔥', '👨‍🍳'];
 
 let backend;
@@ -525,8 +525,19 @@ app.addEventListener('submit', async e => {
 window.addEventListener('hashchange', render);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.installPrompt = e; });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // Neue Version erkannt: einmal automatisch neu laden.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then(reg => {
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    })
+    .catch(() => {});
 }
 
 await initBackend();

@@ -1,5 +1,5 @@
 // Service Worker: hält die App offline verfügbar.
-const CACHE = 'deindish-v0.2.0';
+const CACHE = 'deindish-v0.3.0';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/i18n.js', 'js/backend-demo.js', 'js/backend-supabase.js', 'js/demo-art.js', 'js/image.js', 'js/icons.js',

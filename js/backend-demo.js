@@ -243,6 +243,8 @@ export class DemoBackend {
     });
   }
 
+  async retryAi() { /* im Demo-Modus gibt es keine KI */ }
+
   async deletePost(id) {
     this.data.posts = (this.data.posts || []).filter(p => p.id !== id);
     this._save();

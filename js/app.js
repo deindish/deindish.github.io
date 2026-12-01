@@ -6,7 +6,7 @@ import { dishArt } from './demo-art.js';
 import { compressImage } from './image.js';
 import { icon, logoSvg } from './icons.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const REACTIONS = ['😋', '❤️', '🔥', '👨‍🍳'];
 
 let backend;
@@ -218,11 +218,24 @@ function viewFeed() {
 }
 
 function aiSection(p) {
-  if (p.aiStatus === 'pending' || (!p.ai && p.aiStatus !== 'off')) {
+  const mine = p.authorId === me();
+  const stale = p.aiStatus === 'pending' && Date.now() - p.createdAt > 3 * 60 * 1000;
+  const retry = mine && backend.kind !== 'demo' && (p.aiStatus === 'error' || stale)
+    ? `<button class="btn" style="margin-top:14px" data-act="retry-ai" data-id="${p.id}">${icon.sparkle}${t('aiRetry')}</button>` : '';
+  if (p.aiStatus === 'error') {
+    const notFood = p.ai?.not_food;
     return `<section class="ai pending">
       <span class="ai-label">${icon.sparkle}${t('aiBy')}</span>
-      <h2 style="font-size:20px">${t('aiPendingTitle')}</h2>
-      <p class="desc">${t('aiPendingText')}</p>
+      <h2 style="font-size:20px">${t(notFood ? 'aiNotFoodTitle' : 'aiErrorTitle')}</h2>
+      <p class="desc">${t(notFood ? 'aiNotFoodText' : 'aiErrorText')}</p>${retry}
+    </section>`;
+  }
+  if (p.aiStatus === 'pending' || (!p.ai && p.aiStatus !== 'off')) {
+    const demo = backend.kind === 'demo' || !AI_ENABLED;
+    return `<section class="ai pending">
+      <span class="ai-label">${icon.sparkle}${t('aiBy')}</span>
+      <h2 style="font-size:20px;display:flex;align-items:center;gap:10px">${demo ? '' : '<span class="spin"></span>'}${t(demo ? 'aiPendingTitle' : 'aiWorkingTitle')}</h2>
+      <p class="desc">${t(demo ? 'aiPendingText' : 'aiWorkingText')}</p>${retry}
     </section>`;
   }
   if (!p.ai) return '';
@@ -399,7 +412,8 @@ async function update(fn) {
     await fn();
   } catch (e) {
     console.error(e);
-    const known = { 'storage-full': 'storageFull', 'code-invalid': 'codeInvalid', 'code-wrong': 'codeWrong', 'rate-limit': 'rateLimit', 'offline': 'offline', 'already-paired': 'alreadyPaired' };
+    if (String(e.message).startsWith('ai-failed')) { toast(t('aiErrorTitle')); console.warn(e.message); return; }
+    const known = { 'storage-full': 'storageFull', 'code-invalid': 'codeInvalid', 'code-wrong': 'codeWrong', 'rate-limit': 'rateLimit', 'offline': 'offline', 'already-paired': 'alreadyPaired', 'mail-failed': 'mailFailed' };
     toast(known[e.message] ? t(known[e.message]) : t('error') + ' ' + String(e.message || e));
   }
   await refresh();
@@ -463,6 +477,7 @@ app.addEventListener('click', async e => {
     case 'leave-demo': await switchMode(false); break;
     case 'resend': state.busy = true; render(); await update(() => backend.sendCode(state.login.email)); state.busy = false; render(); toast(t('codeResent')); break;
     case 'change-email': state.login.sent = false; render(); break;
+    case 'retry-ai': update(() => backend.retryAi(id)); break;
     case 'delete':
       if (confirm(t('deleteConfirm'))) { await update(() => backend.deletePost(id)); go('#/feed'); }
       break;

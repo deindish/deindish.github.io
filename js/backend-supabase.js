@@ -8,6 +8,7 @@ const ms = ts => new Date(ts).getTime();
 function friendly(error) {
   const msg = String(error?.message || error || '');
   if (/rate limit|too many|security purposes/i.test(msg)) return new Error('rate-limit');
+  if (/error sending|smtp/i.test(msg)) return new Error('mail-failed');
   if (/expired|invalid.*(otp|token)|token.*invalid/i.test(msg)) return new Error('code-wrong');
   if (/code-invalid/.test(msg)) return new Error('code-invalid');
   if (/already-paired/.test(msg)) return new Error('already-paired');
@@ -186,6 +187,16 @@ export class SupabaseBackend {
       this.sb.functions.invoke('describe-dish', { body: { post_id: post.id } }).catch(() => {});
     }
     return post;
+  }
+
+  async retryAi(id) {
+    await must(this.sb.from('posts').update({ ai_status: 'pending' }).eq('id', id));
+    const { error } = await this.sb.functions.invoke('describe-dish', { body: { post_id: id } });
+    if (error) {
+      let detail = '';
+      try { detail = (await error.context?.json())?.error || ''; } catch { /* ignore */ }
+      throw new Error('ai-failed' + (detail ? ': ' + detail : ''));
+    }
   }
 
   async deletePost(id) {

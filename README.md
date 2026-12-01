@@ -22,7 +22,7 @@ KI-Rezepte: Die Supabase Edge Function `describe-dish` schickt das Foto an Googl
 1. Im Supabase-Projekt den **SQL Editor** öffnen, den Inhalt von `supabase/schema.sql` einfügen und ausführen.
 2. **Authentication → URL Configuration:** Site URL `https://deindish.github.io`, dieselbe Adresse auch unter Redirect URLs eintragen.
 3. **Authentication → Emails → Magic Link:** In der Vorlage `{{ .Token }}` ergänzen, damit der Anmeldecode in der E-Mail steht.
-4. **Edge Functions:** Funktion `describe-dish` mit dem Inhalt von `supabase/functions/describe-dish/index.ts` anlegen und unter Secrets `GEMINI_API_KEY` hinterlegen.
+4. **Edge Functions:** Unter Secrets `GEMINI_API_KEY` hinterlegen. Die Funktion `describe-dish` wird per GitHub Action (`.github/workflows/deploy-functions.yml`) automatisch deployt, sobald sich ihr Code auf `main` ändert. Dafür braucht das Repository das Secret `SUPABASE_ACCESS_TOKEN`.
 5. Project URL und Publishable Key stehen in `js/config.js`. Beide sind öffentlich gedacht, die Daten schützen die Zugriffsregeln in der Datenbank.
 
 ## Technik

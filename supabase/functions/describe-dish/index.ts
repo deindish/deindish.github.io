@@ -27,10 +27,15 @@ const schema = {
     time: { type: 'integer' },
     servings: { type: 'integer' },
     difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
+    nutrition: {
+      type: 'object',
+      properties: { kcal: { type: 'integer' }, protein: { type: 'integer' }, carbs: { type: 'integer' }, fat: { type: 'integer' } },
+      required: ['kcal', 'protein', 'carbs', 'fat']
+    },
     ingredients: bilingualList,
     steps: bilingualList
   },
-  required: ['is_food', 'dish', 'description', 'time', 'servings', 'difficulty', 'ingredients', 'steps']
+  required: ['is_food', 'dish', 'description', 'time', 'servings', 'difficulty', 'nutrition', 'ingredients', 'steps']
 };
 
 const prompt = `Du bekommst ein Foto von einem Essen, das jemand gekocht oder gegessen hat.
@@ -41,6 +46,7 @@ Antworte auf Deutsch (de) und Englisch (en).
 - time: ungefähre Gesamtzeit in Minuten
 - servings: Portionen für das Rezept
 - difficulty: easy, medium oder hard
+- nutrition: geschätzte Nährwerte pro Portion des Rezepts: kcal, protein (g), carbs (Kohlenhydrate, g), fat (g), als ganze Zahlen
 - ingredients: 4 bis 12 Zutaten mit Mengen in metrischen Einheiten
 - steps: 3 bis 7 kurze, klare Schritte
 Falls auf dem Foto kein Essen oder Getränk zu sehen ist, setze is_food auf false und fülle die übrigen Felder mit leeren Werten.

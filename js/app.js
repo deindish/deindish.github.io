@@ -6,7 +6,7 @@ import { dishArt } from './demo-art.js';
 import { compressImage } from './image.js';
 import { icon, logoSvg } from './icons.js';
 
-const VERSION = '0.3.1';
+const VERSION = '0.4.0';
 const REACTIONS = ['😋', '❤️', '🔥', '👨‍🍳'];
 
 let backend;
@@ -249,6 +249,14 @@ function aiSection(p) {
       ${a.servings ? `<span class="fact">🍽 ${t('servings', { n: a.servings })}</span>` : ''}
       ${a.difficulty ? `<span class="fact">${t('diff_' + a.difficulty)}</span>` : ''}
     </div>
+    ${a.nutrition ? `<h3>${t('nutrition')}</h3>
+    <div class="nutri">
+      <div><b>${t('approx')} ${esc(a.nutrition.kcal)}</b><small>kcal</small></div>
+      <div><b>${esc(a.nutrition.protein)} g</b><small>${t('protein')}</small></div>
+      <div><b>${esc(a.nutrition.carbs)} g</b><small>${t('carbs')}</small></div>
+      <div><b>${esc(a.nutrition.fat)} g</b><small>${t('fat')}</small></div>
+    </div>
+    <p class="ai-note" style="margin-top:6px">${t('nutritionNote')}</p>` : ''}
     <h3>${t('ingredients')}</h3>
     <ul class="ingredients">${pick(a.ingredients).map(i => `<li>${esc(i)}</li>`).join('')}</ul>
     <h3>${t('steps')}</h3>

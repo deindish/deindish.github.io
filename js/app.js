@@ -1,13 +1,31 @@
 import { t, pick, getLang, setLang, relTime, dayLabel, timeOfDay } from './i18n.js';
 import { DemoBackend } from './backend-demo.js';
+import { SUPABASE_URL } from './config.js';
+import { AI_ENABLED } from './features.js';
 import { dishArt } from './demo-art.js';
 import { compressImage } from './image.js';
 import { icon, logoSvg } from './icons.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const REACTIONS = ['😋', '❤️', '🔥', '👨‍🍳'];
 
-const backend = new DemoBackend();
+let backend;
+const isDemo = () => { try { return localStorage.getItem('dd.mode') === 'demo'; } catch { return false; } };
+async function initBackend() {
+  if (isDemo() || !SUPABASE_URL) { backend = new DemoBackend(); }
+  else {
+    const { SupabaseBackend } = await import('./backend-supabase.js');
+    backend = new SupabaseBackend();
+  }
+  backend.onChange?.(() => { if (backend.kind !== 'demo') refresh().then(() => render({ preserve: true })).catch(() => {}); });
+}
+async function switchMode(demo) {
+  try { demo ? localStorage.setItem('dd.mode', 'demo') : localStorage.removeItem('dd.mode'); } catch { /* ignore */ }
+  await initBackend();
+  await refresh();
+  location.hash = '#/feed';
+  render();
+}
 const app = document.getElementById('app');
 
 const state = {
@@ -15,7 +33,8 @@ const state = {
   couple: null,
   posts: [],
   savedTab: 'toCook',
-  draft: { image: null, caption: '', wantAi: true, replyTo: null },
+  draft: { image: null, caption: '', wantAi: AI_ENABLED, replyTo: null },
+  login: { email: '', name: '', sent: false },
   busy: false,
   installPrompt: null
 };
@@ -75,6 +94,34 @@ const demoBanner = () => backend.kind === 'demo' ? `<div class="demo-banner">${i
 
 // ---------- Screens ----------
 function viewWelcome() {
+  const L = state.login;
+  const demo = backend.kind === 'demo';
+  const form = demo ? `
+    <form id="login-form" autocomplete="on">
+      <label class="field"><span>${t('yourName')}</span>
+        <input class="input" name="name" required maxlength="30" placeholder="${t('namePh')}" autocomplete="given-name"></label>
+      <button class="btn primary" type="submit">${t('startDemo')}</button>
+      <button class="link-btn" type="button" data-act="leave-demo">${t('backToLogin')}</button>
+    </form>` : !L.sent ? `
+    <form id="login-form" autocomplete="on">
+      <label class="field"><span>${t('yourName')}</span>
+        <input class="input" name="name" required maxlength="30" placeholder="${t('namePh')}" autocomplete="given-name" value="${esc(L.name)}"></label>
+      <label class="field"><span>${t('email')}</span>
+        <input class="input" name="email" type="email" required placeholder="${t('emailPh')}" autocomplete="email" value="${esc(L.email)}"></label>
+      <button class="btn primary" type="submit" ${state.busy ? 'disabled' : ''}>${state.busy ? '<span class="spin"></span>' : ''}${t('sendCode')}</button>
+      <p class="hint">${t('loginHint')}</p>
+      <button class="link-btn" type="button" data-act="try-demo">${t('tryDemo')}</button>
+    </form>` : `
+    <form id="code-form" autocomplete="one-time-code">
+      <p class="hint" style="font-size:14px;color:var(--muted)">${t('codeSent', { email: esc(L.email) })}</p>
+      <label class="field"><span>${t('codeLabel')}</span>
+        <input class="input code" name="code" required inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" placeholder="123456" autocomplete="one-time-code"></label>
+      <button class="btn primary" type="submit" ${state.busy ? 'disabled' : ''}>${state.busy ? '<span class="spin"></span>' : ''}${t('signIn')}</button>
+      <div class="row-2">
+        <button class="link-btn" type="button" data-act="resend">${t('resend')}</button>
+        <button class="link-btn" type="button" data-act="change-email">${t('otherEmail')}</button>
+      </div>
+    </form>`;
   return `<div class="welcome">
     <div class="lang">${langSwitch()}</div>
     <div class="hero">
@@ -82,14 +129,7 @@ function viewWelcome() {
       <h1>Dein<em>Dish</em></h1>
       <p class="tagline">${t('tagline')}</p>
     </div>
-    <form id="login-form" autocomplete="on">
-      <label class="field"><span>${t('yourName')}</span>
-        <input class="input" name="name" required maxlength="30" placeholder="${t('namePh')}" autocomplete="given-name"></label>
-      <label class="field"><span>${t('email')}</span>
-        <input class="input" name="email" type="email" placeholder="${t('emailPh')}" autocomplete="email"></label>
-      <button class="btn primary" type="submit">${backend.kind === 'demo' ? t('startDemo') : t('sendLink')}</button>
-      <p class="hint">${backend.kind === 'demo' ? t('demoLoginHint') : t('loginHint')}</p>
-    </form>
+    ${form}
   </div>`;
 }
 
@@ -217,6 +257,7 @@ function viewPost(id) {
   return `<header class="topbar">
     <a class="icon-btn back" href="#/feed" aria-label="${t('back')}">${icon.back}</a>
     <h1 style="font-size:18px">${esc(isMine ? t('you') : nameOf(p.authorId))}<span class="sub">${esc(dayLabel(p.createdAt))} · ${timeOfDay(p.createdAt)}</span></h1>
+    ${isMine ? `<button class="icon-btn" data-act="delete" data-id="${p.id}" aria-label="${t('delete')}">${icon.trash}</button>` : ''}
     ${!isMine ? `<button class="icon-btn" data-act="save" data-id="${p.id}" aria-pressed="${saved}" aria-label="${t('save')}" style="color:${saved ? 'var(--gold-2)' : 'inherit'}">${saved ? icon.bookmarkFill : icon.bookmark}</button>` : ''}
   </header>
   <main class="screen stack">
@@ -258,11 +299,11 @@ function viewNew() {
     </div>
     <label class="field"><span>${t('captionLabel')}</span>
       <textarea class="textarea" id="caption" maxlength="500" placeholder="${t('captionPh')}">${esc(d.caption)}</textarea></label>
-    <div class="toggle-row">
+    ${AI_ENABLED ? `<div class="toggle-row">
       <span style="color:var(--gold)">${icon.sparkle.replace('<svg', '<svg width="22" height="22"')}</span>
       <div class="txt">${t('aiToggle')}<small>${t('aiToggleSub')}</small></div>
       <label class="switch"><input type="checkbox" id="want-ai" ${d.wantAi ? 'checked' : ''} aria-label="${t('aiToggle')}"><i></i></label>
-    </div>
+    </div>` : `<p class="hint">${t('aiSoon')}</p>`}
     <button class="btn primary" data-act="publish" ${d.image && !state.busy ? '' : 'disabled'}>
       ${state.busy ? `<span class="spin"></span>${t('posting')}` : `${icon.send}${t('post')}`}
     </button>
@@ -310,11 +351,11 @@ function viewProfile() {
     <div class="list">
       <div class="list-item"><span class="txt">${t('language')}</span>${langSwitch()}</div>
       <div class="list-item"><span class="txt">${t('connection')}</span><span class="pill">${backend.kind === 'demo' ? t('demoMode') : 'Supabase'}</span></div>
-      <div class="list-item"><span class="txt">${t('aiProvider')}</span><span class="val">Gemini · ${t('aiOff')}</span></div>
+      <div class="list-item"><span class="txt">${t('aiProvider')}</span><span class="val">Gemini · ${AI_ENABLED ? t('aiOn') : t('aiOff')}</span></div>
       ${state.installPrompt ? `<button class="list-item" data-act="install"><span class="txt">${t('install')}</span>${icon.share}</button>` : ''}
     </div>
     <div class="list">
-      ${backend.kind === 'demo' ? `<button class="list-item" data-act="reset">${t('resetDemo')}</button>` : ''}
+      ${backend.kind === 'demo' ? `<button class="list-item" data-act="reset">${t('resetDemo')}</button><button class="list-item" data-act="leave-demo">${t('leaveDemo')}</button>` : ''}
       <button class="list-item danger" data-act="signout">${t('signOut')}</button>
     </div>
     <p class="hint">DeinDish · ${t('version')} ${VERSION}</p>
@@ -323,7 +364,8 @@ function viewProfile() {
 
 // ---------- Rendern ----------
 let lastRoute = '';
-function render() {
+let pairPoll;
+function render(opts = {}) {
   const route = location.hash.replace(/^#/, '') || '/feed';
   let html;
   if (!state.session) html = viewWelcome();
@@ -335,7 +377,19 @@ function render() {
   else html = viewFeed();
   const keepScroll = route === lastRoute;
   const y = window.scrollY;
+  // Eingaben retten, falls ein Live-Update neu zeichnet.
+  const saved = keepScroll && opts.preserve ? [...app.querySelectorAll('input[name]:not([type=file]),textarea')].map(el => [el.name || el.id, el.value]) : [];
+  const focusKey = keepScroll && opts.preserve && document.activeElement && app.contains(document.activeElement) ? (document.activeElement.name || document.activeElement.id) : null;
   app.innerHTML = html;
+  for (const [k, v] of saved) {
+    const el = app.querySelector(`[name="${k}"],#${CSS.escape(k)}`);
+    if (el && !el.value) el.value = v;
+  }
+  if (focusKey) app.querySelector(`[name="${focusKey}"],#${CSS.escape(focusKey)}`)?.focus();
+  clearInterval(pairPoll);
+  if (state.session && state.couple && !state.couple.paired && backend.kind !== 'demo') {
+    pairPoll = setInterval(() => refresh().then(() => { if (state.couple?.paired) { clearInterval(pairPoll); go('#/feed'); } }).catch(() => {}), 4000);
+  }
   window.scrollTo(0, keepScroll ? y : 0);
   lastRoute = route;
 }
@@ -345,7 +399,8 @@ async function update(fn) {
     await fn();
   } catch (e) {
     console.error(e);
-    toast(e.message === 'storage-full' ? t('storageFull') : e.message === 'code-invalid' ? t('codeInvalid') : String(e.message || e));
+    const known = { 'storage-full': 'storageFull', 'code-invalid': 'codeInvalid', 'code-wrong': 'codeWrong', 'rate-limit': 'rateLimit', 'offline': 'offline', 'already-paired': 'alreadyPaired' };
+    toast(known[e.message] ? t(known[e.message]) : t('error') + ' ' + String(e.message || e));
   }
   await refresh();
   render();
@@ -400,7 +455,17 @@ app.addEventListener('click', async e => {
     case 'reset':
       if (confirm(t('resetConfirm'))) { await update(() => backend.reset()); go('#/feed'); }
       break;
-    case 'signout': await update(() => backend.signOut()); go('#/feed'); break;
+    case 'signout':
+      if (backend.kind === 'demo') { await backend.signOut(); await switchMode(false); }
+      else { await update(() => backend.signOut()); state.login = { email: '', name: '', sent: false }; go('#/feed'); }
+      break;
+    case 'try-demo': await switchMode(true); break;
+    case 'leave-demo': await switchMode(false); break;
+    case 'resend': state.busy = true; render(); await update(() => backend.sendCode(state.login.email)); state.busy = false; render(); toast(t('codeResent')); break;
+    case 'change-email': state.login.sent = false; render(); break;
+    case 'delete':
+      if (confirm(t('deleteConfirm'))) { await update(() => backend.deletePost(id)); go('#/feed'); }
+      break;
   }
 });
 
@@ -423,7 +488,16 @@ app.addEventListener('submit', async e => {
   const f = e.target;
   const data = Object.fromEntries(new FormData(f));
   if (f.id === 'login-form') {
-    await update(() => backend.signIn(data));
+    if (backend.kind === 'demo') { await update(() => backend.signIn(data)); return; }
+    state.login = { email: data.email.trim(), name: data.name.trim(), sent: false };
+    try { localStorage.setItem('dd.pendingName', state.login.name); } catch { /* ignore */ }
+    state.busy = true; render();
+    await update(async () => { await backend.sendCode(state.login.email); state.login.sent = true; });
+    state.busy = false; render();
+  } else if (f.id === 'code-form') {
+    state.busy = true; render();
+    await update(() => backend.verifyCode(state.login.email, data.code, state.login.name));
+    state.busy = false; render();
   } else if (f.id === 'join-form') {
     await update(() => backend.joinWithCode(data.code));
     if (state.couple?.paired) go('#/feed');
@@ -440,5 +514,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-await refresh();
+await initBackend();
+try { await refresh(); } catch (e) { console.error(e); }
 render();

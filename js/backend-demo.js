@@ -243,6 +243,11 @@ export class DemoBackend {
     });
   }
 
+  async deletePost(id) {
+    this.data.posts = (this.data.posts || []).filter(p => p.id !== id);
+    this._save();
+  }
+
   addComment(id, text) {
     return this._update(id, p => {
       p.comments.push({ id: 'c-' + uid(), authorId: ME, text, createdAt: Date.now() });

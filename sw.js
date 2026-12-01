@@ -1,8 +1,9 @@
 // Service Worker: hält die App offline verfügbar.
-const CACHE = 'deindish-v0.1.0';
+const CACHE = 'deindish-v0.2.0';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/backend-demo.js', 'js/demo-art.js', 'js/image.js', 'js/icons.js',
+  'js/app.js', 'js/i18n.js', 'js/backend-demo.js', 'js/backend-supabase.js', 'js/demo-art.js', 'js/image.js', 'js/icons.js',
+  'js/config.js', 'js/features.js', 'js/vendor/supabase.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
